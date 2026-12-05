@@ -30,6 +30,14 @@ Lista viva: cada amenaza tiene su control y, cuando existe, el test que lo verif
 | 23 | Preparar pedidos que nunca se pagaron | `merchant_accept_order` rechaza pedidos MP sin pagar (`PAYMENT_PENDING`) | 05 #5, #23 |
 | 24 | Link de pago por un monto alterado | El monto sale de la base (`get_order_for_payment`), no de la solicitud | 05 #7-9 |
 | 25 | Zonas superpuestas o mal cargadas | RPC de admin: polígono válido, dentro de la región, sin superposición y sin dejar comercios afuera | 04 #5-13 |
+| 26 | Robo de la sesión desde el almacenamiento del teléfono | Sesión cifrada (AES-256-GCM); clave en Keychain/Keystore, solo con el teléfono desbloqueado y sin migrar por backup; `allowBackup: false` | `encrypted-storage.test.ts` |
+| 27 | Sesión alterada o copiada entre claves | GCM con el nombre de la clave como dato asociado: si no descifra, se borra y se pide iniciar sesión | `encrypted-storage.test.ts` |
+| 28 | Clave privilegiada incluida en la app | Solo variables `EXPO_PUBLIC_*` con URL y clave anon; la app no arranca si detecta `service_role`/`sb_secret_` | `shared` (env) |
+| 29 | Link de confirmación interceptado por otra app | PKCE: el código no sirve sin el verificador guardado en el teléfono que hizo el registro; el código se valida antes de usarse | `auth.test.ts` |
+| 30 | Precio mostrado distinto al cobrado | `quote_order` y `create_order` usan la misma función privada de cálculo | 06 #7 |
+| 31 | Repartidor viendo domicilios o teléfonos de pedidos ajenos o terminados | `driver_get_active_order` solo devuelve el pedido asignado y en curso de ese repartidor | 06 #9-18 |
+| 32 | App de pago falsa abierta desde una respuesta alterada | La app solo abre links https de mercadopago.com(.ar); el pago se confirma por webhook, nunca por la vuelta a la app | — |
+| 33 | Permisos de más en el teléfono | Solo ubicación "mientras se usa la app"; segundo plano, almacenamiento externo y superposición bloqueados en el manifiesto | `expo config` |
 
 ## Riesgos aceptados o pendientes
 
@@ -37,5 +45,7 @@ Lista viva: cada amenaza tiene su control y, cuando existe, el test que lo verif
 - **Devoluciones:** se detectan y se listan en el panel, pero se hacen a mano desde Mercado Pago.
 - **Antigüedad del `ts` del webhook:** no se rechazan notificaciones viejas. Reprocesarlas no tiene efecto (idempotencia y consulta a la API), y rechazarlas podría perder reintentos legítimos de MP.
 - **CAPTCHA:** desactivado en local. Activarlo (Turnstile) antes de abrir el registro en producción.
-- **Datos de contacto entre participantes:** el comercio y el repartidor todavía no ven nombre ni teléfono del cliente. Se agregará una RPC con datos mínimos y solo durante el pedido.
+- **Datos de contacto entre participantes:** el repartidor ve nombre y teléfono del cliente solo mientras el pedido está asignado o en camino (`driver_get_active_order`). El comercio todavía no los ve.
+- **Repartidor conectado con la app cerrada:** la ubicación se envía solo en primer plano; si cierra la app sin desconectarse, figura conectado con una ubicación vieja. Falta que el servidor ignore ubicaciones viejas o lo desconecte solo.
+- **Teléfono rooteado o con jailbreak:** puede leer la clave del almacenamiento seguro. No se detecta; la sesión expira y se puede revocar.
 - **Revocación de sesión:** suspender una cuenta la bloquea en la base de inmediato, pero el JWT sigue siendo válido hasta que expira (1 h) para llamadas que no tocan la base.

@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "COVERY Repartidor",
+    "slug": "covery-driver",
+    "scheme": "covery-driver",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.covery.driver",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "com.covery.driver",
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      ["expo-secure-store", { "faceIDPermission": false }],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "COVERY Repartidor usa tu ubicación mientras estás conectado para asignarte pedidos cercanos y mostrarle al cliente dónde está su pedido.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": false
+        }
+      ]
+    ]
+  }
+}

@@ -8,10 +8,11 @@ Delivery en moto para El Bolsón y Lago Puelo. Monorepo con pnpm workspaces y Tu
 COVERY/
 ├── apps/
 │   ├── panel/              Next.js: panel web con secciones /admin y /merchant
-│   ├── client/             Expo: app del cliente (próximo lote)
-│   └── driver/             Expo: app del repartidor (próximo lote)
+│   ├── client/             Expo: app del cliente (comercios, carrito, checkout, pedidos)
+│   └── driver/             Expo: app del repartidor (conexión, ubicación, pedidos, historial)
 ├── packages/
-│   └── shared/             Roles, estados, catálogo de errores y esquemas Zod
+│   ├── shared/             Roles, estados, catálogo de errores y esquemas Zod
+│   └── mobile-core/        Común a las apps: sesión cifrada, cliente Supabase, auth, UI
 ├── supabase/               Backend
 │   ├── config.jsonc        Configuración de la CLI (local)
 │   ├── migrations/         Esquema, privilegios, RLS y funciones RPC
@@ -46,10 +47,26 @@ pnpm --filter @covery/panel dev                    # http://localhost:3000
 
 - **Comercios:** se registran en `/registro`, confirman su email y envían la solicitud desde `/solicitud`. Un admin la aprueba en `/admin/comercios`.
 - **Admins:** al primer ingreso, el panel exige configurar la app autenticadora (TOTP).
-- **Repartidores:** no usan el panel (tendrán su app).
+- **Repartidores:** no usan el panel; usan la app COVERY Repartidor.
 
 Variables de las Edge Functions: copiá `supabase/functions/.env.example` a
 `supabase/functions/.env` (ignorado por git) y completalo.
+
+### Apps móviles (Expo SDK 58)
+
+```bash
+cp apps/client/.env.example apps/client/.env.local   # y lo mismo en apps/driver
+pnpm --filter @covery/client start                   # escaneá el QR con Expo Go
+pnpm --filter @covery/driver start
+```
+
+- En el teléfono, `127.0.0.1` es el propio teléfono: en `EXPO_PUBLIC_SUPABASE_URL` poné la IP de tu PC en la red local.
+- Solo variables públicas (URL y clave anon). La app no arranca si detecta una clave `service_role` o `sb_secret_`.
+- **Sesión:** cifrada con AES-256-GCM; la clave vive en Keychain/Keystore (`expo-secure-store`) y el dato cifrado en AsyncStorage. El token se renueva solo con la app en primer plano. Cerrar sesión revoca la sesión de ese teléfono.
+- **Registro:** el email de confirmación abre la app por deep link (`covery://`, `covery-driver://`) con PKCE: solo funciona en el teléfono que hizo el registro.
+- **Roles:** cada app verifica el rol en `profiles` y muestra solo lo que corresponde; la seguridad real sigue en RLS y en las RPC.
+- **Ubicación del repartidor:** por ahora solo en primer plano (la app abierta). La estructura para segundo plano está documentada en `apps/driver/src/lib/location/tracker.ts`; requiere development build (EAS).
+- **Identificadores** `com.covery.client` / `com.covery.driver`: cambialos por los definitivos antes de publicar en las tiendas.
 
 ### Mercado Pago
 
@@ -100,3 +117,6 @@ Detalle en [docs/permissions-matrix.md](docs/permissions-matrix.md) y [docs/thre
 - [ ] Mercado Pago: credenciales y clave secreta del webhook **de producción** (`MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`) y webhook configurado con la URL de producción.
 - [ ] Cargar las zonas reales (polígonos de El Bolsón y Lago Puelo) desde `/admin/zonas`.
 - [ ] Crear el primer admin (ver arriba) y activar su MFA.
+- [ ] Apps: en Auth → Redirect URLs dejar solo `covery://**` y `covery-driver://**` (sin `exp://**`, que es de desarrollo).
+- [ ] Apps: builds con EAS usando las variables públicas de producción; identificadores y textos de permisos definitivos.
+- [ ] Apps: antes de publicar, agregar borrado de cuenta desde la app (requisito de App Store y Google Play).

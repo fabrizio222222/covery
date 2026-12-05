@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "COVERY",
+    "slug": "covery-client",
+    "scheme": "covery",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.covery.client",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "com.covery.client",
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      ["expo-secure-store", { "faceIDPermission": false }],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "COVERY usa tu ubicación solo para saber dónde entregar tu pedido.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "isAndroidBackgroundLocationEnabled": false
+        }
+      ]
+    ]
+  }
+}
