@@ -1,0 +1,41 @@
+# Dependencias y builds
+node_modules/
+dist/
+build/
+.next/
+.turbo/
+.expo/
+*.tsbuildinfo
+coverage/
+
+# Variables de entorno: NUNCA se versionan (solo los .env.example)
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Secretos y claves
+*.pem
+*.key
+*.p8
+*.p12
+*.jks
+*.keystore
+signing_keys.json
+google-services.json
+GoogleService-Info.plist
+
+# Supabase (estado local de la CLI)
+supabase/.branches/
+supabase/.temp/
+supabase/.env
+
+# Sistema / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log
