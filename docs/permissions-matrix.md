@@ -28,7 +28,7 @@ solo se hacen con funciones RPC que validan rol, propiedad y estado.
 | `audit_log` | — | — | — | — | Todo |
 | `mp_payments` | — | — | — | — | Todo |
 | Ubicación del repartidor | — | Solo pedido en curso (`get_order_driver_location`) | La propia | — | Todas |
-| Pedido en curso con retiro, entrega, nombre y teléfono del cliente | — | — | Solo el suyo, asignado o en camino (`driver_get_active_order`) | — | — |
+| Pedido en curso con retiro, entrega, nombre y teléfono del cliente | — | — | Solo el suyo, asignado o en camino (`driver_get_active_order`); deja de verlo al entregarse o cancelarse | — | — |
 
 ## Escritura
 

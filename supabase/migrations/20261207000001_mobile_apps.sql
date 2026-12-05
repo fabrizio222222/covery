@@ -255,7 +255,8 @@ $$;
 --
 -- Solo mientras el pedido está ASIGNADO o RETIRADO (igual que la política
 -- orders_select_driver_active). Expone al repartidor el nombre y el teléfono
--- del cliente para coordinar la entrega; al terminar el pedido deja de verlos.
+-- del cliente para contactarlo si no encuentra la dirección; apenas el pedido
+-- se marca entregado o cancelado deja de verlos (tests 06).
 -- -----------------------------------------------------------------------------
 create or replace function public.driver_get_active_order()
 returns table (

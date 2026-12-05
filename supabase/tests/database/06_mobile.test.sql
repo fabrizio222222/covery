@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(18);
+select plan(21);
 
 create schema tests;
 create function tests.login_as(p_user uuid, p_aal text default 'aal1')
@@ -26,11 +26,13 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000c1', 'cliente1@test.local'),
   ('00000000-0000-0000-0000-0000000000b1', 'comercio1@test.local'),
   ('00000000-0000-0000-0000-0000000000d1', 'moto1@test.local'),
-  ('00000000-0000-0000-0000-0000000000d2', 'moto2@test.local');
+  ('00000000-0000-0000-0000-0000000000d2', 'moto2@test.local'),
+  ('00000000-0000-0000-0000-0000000000ad', 'admin@test.local');
 
 update public.profiles set phone = '+5492944000001', full_name = 'Cliente Uno'
   where id = '00000000-0000-0000-0000-0000000000c1';
 update public.profiles set role = 'merchant' where id = '00000000-0000-0000-0000-0000000000b1';
+update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-0000000000ad';
 update public.profiles set role = 'driver'
   where id in ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000d2');
 
@@ -143,6 +145,31 @@ select is((select status from public.driver_get_active_order()), 'PICKED_UP',
 select public.driver_mark_delivered((select id from tests.ctx where key = 'o1'));
 select is((select count(*)::int from public.driver_get_active_order()), 0,
   'Entregado: deja de ver el domicilio y el teléfono del cliente');
+
+-- Un pedido cancelado en curso: el repartidor deja de ver al cliente.
+select tests.login_as('00000000-0000-0000-0000-0000000000c1');
+insert into tests.ctx values ('o2', public.create_order(
+  '00000000-0000-0000-0000-000000001001',
+  '[{"product_id":"00000000-0000-0000-0000-000000003001","quantity":1}]',
+  -41.95, -71.52, 'Casa azul con portón verde', 'CASH',
+  '00000000-0000-0000-0000-000000004002'));
+select tests.login_as('00000000-0000-0000-0000-0000000000b1');
+select public.merchant_accept_order((select id from tests.ctx where key = 'o2'));
+select public.merchant_start_preparing((select id from tests.ctx where key = 'o2'));
+select public.merchant_mark_ready((select id from tests.ctx where key = 'o2'));
+select tests.login_as('00000000-0000-0000-0000-0000000000d1');
+select public.driver_claim_order((select id from tests.ctx where key = 'o2'));
+select is((select client_phone from public.driver_get_active_order()),
+  '+5492944000001', 'Con un nuevo pedido asignado vuelve a ver el teléfono');
+
+select tests.login_as('00000000-0000-0000-0000-0000000000ad', 'aal2');
+select public.admin_cancel_order((select id from tests.ctx where key = 'o2'), 'Cliente no responde');
+
+select tests.login_as('00000000-0000-0000-0000-0000000000d1');
+select is((select count(*)::int from public.driver_get_active_order()), 0,
+  'Cancelado: deja de ver el domicilio y el teléfono del cliente');
+select is((select count(*)::int from public.orders), 0,
+  'Tampoco ve pedidos terminados en la tabla de pedidos');
 
 select * from finish();
 rollback;
