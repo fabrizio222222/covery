@@ -28,6 +28,7 @@ solo se hacen con funciones RPC que validan rol, propiedad y estado.
 | `audit_log` | — | — | — | — | Todo |
 | `mp_payments` | — | — | — | — | Todo |
 | Ubicación del repartidor | — | Solo pedido en curso (`get_order_driver_location`) | La propia | — | Todas |
+| Pedido en curso con retiro, entrega, nombre y teléfono del cliente | — | — | Solo el suyo, asignado o en camino (`driver_get_active_order`); deja de verlo al entregarse o cancelarse | — | — |
 
 ## Escritura
 
@@ -40,6 +41,7 @@ solo se hacen con funciones RPC que validan rol, propiedad y estado.
 | Editar el comercio propio | Comercio no suspendido | `UPDATE merchants` (nombre, tiempo de preparación, referencia, abierto/cerrado) |
 | Comisión, zona, ubicación y estado del comercio | Admin | `admin_review_merchant` |
 | Crear y editar productos | Dueño del comercio | `INSERT`/`UPDATE products` (no puede cambiar `merchant_id`) |
+| Cotizar pedido (ver total antes de confirmar) | Cliente | `quote_order` (mismo cálculo que `create_order`; no crea nada) |
 | Crear pedido | Cliente | `create_order` (precios, envío y total calculados en la base) |
 | Cancelar pedido | Cliente (solo `CREATED`), comercio (rechazo en `CREATED`), admin (cualquier estado no final) | `client_cancel_order`, `merchant_reject_order`, `admin_cancel_order` |
 | Aceptar, preparar, marcar listo | Dueño del comercio | `merchant_accept_order`, `merchant_start_preparing`, `merchant_mark_ready` |
