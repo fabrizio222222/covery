@@ -58,3 +58,56 @@ export function getEnv(): Env {
   cached = result.data;
   return cached;
 }
+
+// -----------------------------------------------------------------------------
+// Mercado Pago: solo lo cargan las funciones de pago.
+// -----------------------------------------------------------------------------
+const mpSchema = z.object({
+  MP_ACCESS_TOKEN: z.string().min(20),
+  MP_WEBHOOK_SECRET: z.string().min(16),
+  /** URL pública de mp-webhook. Por defecto, la de este proyecto. */
+  MP_NOTIFICATION_URL: z.url().optional(),
+  /** Página a la que vuelve el cliente tras pagar (opcional hasta tener la app). */
+  MP_BACK_URL: z.url().optional(),
+});
+
+export type MpEnv = z.infer<typeof mpSchema> & { notificationUrl: string; expectLiveMode: boolean };
+
+let mpCached: MpEnv | undefined;
+
+export function getMpEnv(): MpEnv {
+  if (mpCached) return mpCached;
+  const base = getEnv();
+  const empty = (v: string | undefined) => (v === '' ? undefined : v);
+  const result = mpSchema.safeParse({
+    MP_ACCESS_TOKEN: Deno.env.get('MP_ACCESS_TOKEN'),
+    MP_WEBHOOK_SECRET: Deno.env.get('MP_WEBHOOK_SECRET'),
+    MP_NOTIFICATION_URL: empty(Deno.env.get('MP_NOTIFICATION_URL')),
+    MP_BACK_URL: empty(Deno.env.get('MP_BACK_URL')),
+  });
+  if (!result.success) {
+    const names = [...new Set(result.error.issues.map((i) => i.path.join('.')))];
+    throw new Error(`Configuración de Mercado Pago inválida: ${names.join(', ')}`);
+  }
+  const notificationUrl = result.data.MP_NOTIFICATION_URL ?? `${base.SUPABASE_URL}/functions/v1/mp-webhook`;
+  if (base.ENVIRONMENT === 'production' && !notificationUrl.startsWith('https://')) {
+    throw new Error('Configuración de Mercado Pago inválida: MP_NOTIFICATION_URL debe ser https');
+  }
+  mpCached = {
+    ...result.data,
+    notificationUrl,
+    // Solo producción acepta pagos reales; los demás entornos, solo de prueba.
+    expectLiveMode: base.ENVIRONMENT === 'production',
+  };
+  return mpCached;
+}
+
+/**
+ * Clave service_role (la inyecta Supabase en el runtime). Solo para
+ * mp-webhook, que no tiene usuario. Nunca devolverla ni registrarla en logs.
+ */
+export function getServiceRoleKey(): string {
+  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if (!key || key.length < 20) throw new Error('Configuración inválida: SUPABASE_SERVICE_ROLE_KEY');
+  return key;
+}

@@ -5,3 +5,4 @@ export * from './env.ts';
 export * from './schemas/common.ts';
 export * from './schemas/order.ts';
 export * from './schemas/account.ts';
+export * from './schemas/zone.ts';

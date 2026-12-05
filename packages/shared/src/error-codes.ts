@@ -26,6 +26,14 @@ export const ERROR_MESSAGES = {
   PRODUCT_UNAVAILABLE: 'Alguno de los productos ya no está disponible.',
   BELOW_MINIMUM_ORDER: 'El pedido no alcanza el mínimo para envíos entre localidades.',
   ORDER_NOT_AVAILABLE: 'Este pedido ya no está disponible.',
+  ORDER_NOT_PAYABLE: 'Este pedido no admite pago con Mercado Pago o ya fue pagado.',
+  PAYMENT_PENDING: 'El cliente todavía no completó el pago con Mercado Pago.',
+  PAYMENT_PROVIDER_ERROR: 'Mercado Pago no respondió. Probá de nuevo en unos minutos.',
+
+  // Zonas
+  ZONE_OVERLAP: 'La zona se superpone con otra zona activa.',
+  ZONE_CODE_TAKEN: 'Ya existe una zona con ese código.',
+  ZONE_EXCLUDES_MERCHANTS: 'El nuevo límite deja comercios de la zona afuera. Revisá el polígono.',
 
   // Cuentas
   ALREADY_REQUESTED: 'Ya tenés una solicitud registrada.',

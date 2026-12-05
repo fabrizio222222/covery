@@ -466,6 +466,15 @@
     // },
   },
 
+  // COVERY: configuración por función. Toda función exige JWT salvo las listadas.
+  "functions": {
+    // Mercado Pago no envía JWT: la función se autentica verificando la firma
+    // HMAC (x-signature) y consulta el pago en la API de MP.
+    "mp-webhook": {
+      "verify_jwt": false
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

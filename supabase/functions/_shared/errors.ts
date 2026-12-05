@@ -15,6 +15,8 @@ export type ErrorCode =
   | 'PAYLOAD_TOO_LARGE'
   | 'METHOD_NOT_ALLOWED'
   | 'RATE_LIMITED'
+  | 'ORDER_NOT_PAYABLE'
+  | 'PAYMENT_PROVIDER_ERROR'
   | 'INTERNAL_ERROR';
 
 const STATUS: Record<ErrorCode, number> = {
@@ -26,6 +28,8 @@ const STATUS: Record<ErrorCode, number> = {
   PAYLOAD_TOO_LARGE: 413,
   METHOD_NOT_ALLOWED: 405,
   RATE_LIMITED: 429,
+  ORDER_NOT_PAYABLE: 409,
+  PAYMENT_PROVIDER_ERROR: 502,
   INTERNAL_ERROR: 500,
 };
 
@@ -41,6 +45,16 @@ export class AppError extends Error {
     this.status = STATUS[code];
     this.fields = options?.fields;
   }
+}
+
+/**
+ * Traduce un error de la base (código estable lanzado por private.fail) a
+ * AppError. Cualquier otro error se vuelve INTERNAL_ERROR, sin detalles.
+ */
+export function fromDbError(error: unknown): AppError {
+  const message = (error as { message?: unknown } | null)?.message;
+  if (typeof message === 'string' && Object.hasOwn(STATUS, message)) return new AppError(message as ErrorCode, { cause: error });
+  return new AppError('INTERNAL_ERROR', { cause: error });
 }
 
 export function errorResponse(err: unknown, requestId: string, headers: Headers): Response {

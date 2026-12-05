@@ -26,6 +26,7 @@ solo se hacen con funciones RPC que validan rol, propiedad y estado.
 | `driver_order_history` (vista, sin domicilio) | — | — | Los suyos | — | — |
 | `order_items` / `order_events` | — | De sus pedidos | De sus pedidos | De su comercio | Todos |
 | `audit_log` | — | — | — | — | Todo |
+| `mp_payments` | — | — | — | — | Todo |
 | Ubicación del repartidor | — | Solo pedido en curso (`get_order_driver_location`) | La propia | — | Todas |
 
 ## Escritura
@@ -45,7 +46,9 @@ solo se hacen con funciones RPC que validan rol, propiedad y estado.
 | Conectarse, enviar ubicación | Repartidor aprobado | `driver_set_online`, `driver_update_location` |
 | Tomar, retirar, entregar | Repartidor aprobado (tomar), repartidor asignado (resto) | `driver_claim_order`, `driver_mark_picked_up`, `driver_mark_delivered` |
 | Liquidar efectivo del repartidor | Admin | `admin_settle_driver_cash` |
-| Zonas y tarifas | Admin | `INSERT`/`UPDATE zones` (auditado) |
+| Zonas y tarifas | Admin | `admin_create_zone`, `admin_update_zone` (validan polígono; auditado) |
+| Generar link de pago de Mercado Pago | Cliente dueño de un pedido MP pendiente | Edge Function `mp-create-preference` |
+| Marcar un pedido MP como pagado | Solo el webhook (`service_role`) tras verificar firma y consultar MP | `mp_record_payment` |
 
 ## Máquina de estados del pedido
 

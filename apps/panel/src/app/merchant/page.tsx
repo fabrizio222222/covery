@@ -10,6 +10,7 @@ interface MerchantOrder {
   id: string;
   status: OrderStatus;
   payment_method: string;
+  payment_status: string;
   destination_zone_code: string;
   is_interurban: boolean;
   subtotal_amount: number;
@@ -32,6 +33,10 @@ const ACTION_LABEL: Record<string, string> = {
   merchant_mark_ready: 'Marcar listo',
 };
 
+function awaitingPayment(order: MerchantOrder): boolean {
+  return order.payment_method === 'TRANSFER_MP' && order.payment_status === 'PENDING';
+}
+
 export default async function MerchantOrdersPage() {
   const session = await requireRole(['merchant']);
   const merchant = await getMyMerchant(session.userId);
@@ -41,7 +46,7 @@ export default async function MerchantOrdersPage() {
   // Vista sin domicilio del cliente (ver migración de políticas RLS).
   const { data: orders, error } = await supabase
     .from('merchant_orders')
-    .select('id, status, payment_method, destination_zone_code, is_interurban, subtotal_amount, commission_amount, total_amount, cancel_reason, created_at')
+    .select('id, status, payment_method, payment_status, destination_zone_code, is_interurban, subtotal_amount, commission_amount, total_amount, cancel_reason, created_at')
     .order('created_at', { ascending: false })
     .limit(50);
   if (error) throw error;
@@ -94,9 +99,16 @@ export default async function MerchantOrdersPage() {
             <p>
               Subtotal {formatMoney(order.subtotal_amount)} · Comisión {formatMoney(order.commission_amount)}
             </p>
+            {awaitingPayment(order) && (
+              <p>
+                <span className="badge badge-pending">Esperando pago de Mercado Pago</span>
+              </p>
+            )}
             <div className="row">
               {availableTransitions(order.status, 'merchant')
                 .filter((t) => t.to !== 'CANCELLED')
+                // La base rechaza aceptar pedidos de Mercado Pago sin pagar (PAYMENT_PENDING).
+                .filter((t) => !(t.rpc === 'merchant_accept_order' && awaitingPayment(order)))
                 .map((t) => (
                   <ActionForm key={t.rpc} action={advanceOrder} submitLabel={ACTION_LABEL[t.rpc] ?? t.rpc} className="form-inline">
                     <input type="hidden" name="orderId" value={order.id} />

@@ -15,6 +15,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
           { href: '/admin/comercios', label: 'Comercios' },
           { href: '/admin/repartidores', label: 'Repartidores' },
           { href: '/admin/pedidos', label: 'Pedidos' },
+          { href: '/admin/zonas', label: 'Zonas' },
         ]}
       />
       <main>{children}</main>

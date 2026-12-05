@@ -51,6 +51,19 @@ pnpm --filter @covery/panel dev                    # http://localhost:3000
 Variables de las Edge Functions: copiá `supabase/functions/.env.example` a
 `supabase/functions/.env` (ignorado por git) y completalo.
 
+### Mercado Pago
+
+Flujo: el cliente pide un link de pago (`mp-create-preference`), paga en Mercado Pago y MP avisa a `mp-webhook`. El webhook verifica la firma, **consulta el pago en la API de MP** y recién entonces la base marca el pedido como pagado (si el monto coincide exactamente). El comercio no puede aceptar pedidos de MP hasta que estén pagados.
+
+1. En [Tus integraciones](https://www.mercadopago.com.ar/developers/panel/app), en tu aplicación:
+   - **Credenciales de prueba** → copiá el Access Token a `MP_ACCESS_TOKEN`.
+   - **Webhooks → Configurar notificaciones**: URL `https://<proyecto>.supabase.co/functions/v1/mp-webhook`, evento **Pagos**. Guardá y copiá la **clave secreta** a `MP_WEBHOOK_SECRET`.
+2. Cargá los secretos (nunca en el repo): `supabase secrets set MP_ACCESS_TOKEN=... MP_WEBHOOK_SECRET=...`
+3. Desplegá: `supabase functions deploy mp-webhook mp-create-preference` (`mp-webhook` va sin verificación de JWT, según `config.jsonc`).
+4. Probá con el **simulador de notificaciones** del mismo panel: una notificación sin firma válida debe devolver 401. Después hacé un pago de prueba con un usuario de prueba de MP y verificá en el panel que el pedido pase a "pagado".
+
+Fuera de producción solo se aceptan pagos de prueba; en `ENVIRONMENT=production`, solo pagos reales. Los pagos que requieren devolución (pedido cancelado, pago duplicado, monto distinto) aparecen en `/admin/pedidos`.
+
 ## Reglas de seguridad del proyecto
 
 1. **Ningún secreto en el repo.** Los `.env` están en `.gitignore`. Solo se versionan los `.env.example`, sin valores reales.
@@ -84,5 +97,6 @@ Detalle en [docs/permissions-matrix.md](docs/permissions-matrix.md) y [docs/thre
 - [ ] Dashboard → API: exponer solo el esquema `public` (nunca `private`).
 - [ ] Auth: confirmación de email, MFA TOTP, contraseña de 10+ caracteres, CAPTCHA (Turnstile) y SMTP propio.
 - [ ] `supabase secrets set ENVIRONMENT=production ALLOWED_ORIGINS=https://... UPSTASH_REDIS_REST_URL=... UPSTASH_REDIS_REST_TOKEN=...`
-- [ ] Cargar las zonas reales (polígonos de El Bolsón y Lago Puelo). Por ahora por SQL; la pantalla de zonas del panel está pendiente.
+- [ ] Mercado Pago: credenciales y clave secreta del webhook **de producción** (`MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`) y webhook configurado con la URL de producción.
+- [ ] Cargar las zonas reales (polígonos de El Bolsón y Lago Puelo) desde `/admin/zonas`.
 - [ ] Crear el primer admin (ver arriba) y activar su MFA.

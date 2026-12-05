@@ -1,6 +1,16 @@
 'use server';
 
-import { reason, reviewDriverInput, reviewMerchantInput, settleDriverCashInput, uuid } from '@covery/shared';
+import {
+  createZoneInput,
+  parseBoundaryText,
+  reason,
+  reviewDriverInput,
+  reviewMerchantInput,
+  settleDriverCashInput,
+  toGeoJsonPolygon,
+  updateZoneInput,
+  uuid,
+} from '@covery/shared';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { type ActionResult, check, field, numberField, runAction } from '@/lib/actions';
@@ -63,5 +73,95 @@ export async function cancelOrder(_prev: ActionResult, form: FormData): Promise<
     check(await supabase.rpc('admin_cancel_order', { p_order_id: input.orderId, p_reason: input.reason }));
     revalidatePath('/admin/pedidos');
     return 'Pedido cancelado.';
+  });
+}
+
+// -----------------------------------------------------------------------------
+// Zonas
+// -----------------------------------------------------------------------------
+
+const BOUNDARY_ERROR =
+  'No pudimos leer el límite. Usá una línea por vértice ("latitud, longitud") o pegá un GeoJSON de tipo Polygon.';
+
+function feesFromForm(form: FormData) {
+  return {
+    localBaseFee: numberField(form, 'localBaseFee'),
+    localPerKmFee: numberField(form, 'localPerKmFee'),
+    interurbanBaseFee: numberField(form, 'interurbanBaseFee'),
+    interurbanPerKmFee: numberField(form, 'interurbanPerKmFee'),
+    interurbanMinOrder: numberField(form, 'interurbanMinOrder'),
+  };
+}
+
+export async function createZone(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  await requireRole(['admin']);
+  const boundary = parseBoundaryText(field(form, 'boundary') ?? '');
+  if (!boundary) return { status: 'error', message: BOUNDARY_ERROR };
+
+  const raw = {
+    code: field(form, 'code')?.toUpperCase(),
+    name: field(form, 'name'),
+    province: field(form, 'province'),
+    boundary,
+    ...feesFromForm(form),
+  };
+  return runAction(createZoneInput, raw, async (input) => {
+    const supabase = await createClient();
+    check(
+      await supabase.rpc('admin_create_zone', {
+        p_code: input.code,
+        p_name: input.name,
+        p_province: input.province,
+        p_boundary: toGeoJsonPolygon(input.boundary),
+        p_local_base_fee: input.localBaseFee,
+        p_local_per_km_fee: input.localPerKmFee,
+        p_interurban_base_fee: input.interurbanBaseFee,
+        p_interurban_per_km_fee: input.interurbanPerKmFee,
+        p_interurban_min_order: input.interurbanMinOrder,
+      }),
+    );
+    revalidatePath('/admin/zonas');
+    return 'Zona creada.';
+  });
+}
+
+export async function updateZone(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  await requireRole(['admin']);
+  // El límite solo se envía si el admin marcó "Modificar límite": así un
+  // guardado de tarifas no reescribe el polígono (ni lo redondea).
+  let boundary: ReturnType<typeof parseBoundaryText> | undefined;
+  if (form.get('changeBoundary') === 'on') {
+    boundary = parseBoundaryText(field(form, 'boundary') ?? '');
+    if (!boundary) return { status: 'error', message: BOUNDARY_ERROR };
+  }
+
+  const raw = {
+    zoneId: field(form, 'zoneId'),
+    name: field(form, 'name'),
+    boundary,
+    weatherSurchargeActive: form.get('weatherSurchargeActive') === 'on',
+    weatherSurchargeAmount: numberField(form, 'weatherSurchargeAmount'),
+    isActive: form.get('isActive') === 'on',
+    ...feesFromForm(form),
+  };
+  return runAction(updateZoneInput, raw, async (input) => {
+    const supabase = await createClient();
+    check(
+      await supabase.rpc('admin_update_zone', {
+        p_zone_id: input.zoneId,
+        p_name: input.name,
+        p_boundary: input.boundary ? toGeoJsonPolygon(input.boundary) : null,
+        p_local_base_fee: input.localBaseFee,
+        p_local_per_km_fee: input.localPerKmFee,
+        p_interurban_base_fee: input.interurbanBaseFee,
+        p_interurban_per_km_fee: input.interurbanPerKmFee,
+        p_interurban_min_order: input.interurbanMinOrder,
+        p_weather_surcharge_active: input.weatherSurchargeActive,
+        p_weather_surcharge_amount: input.weatherSurchargeAmount,
+        p_is_active: input.isActive,
+      }),
+    );
+    revalidatePath('/admin/zonas');
+    return 'Zona guardada.';
   });
 }
