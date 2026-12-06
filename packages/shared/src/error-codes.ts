@@ -17,6 +17,8 @@ export const ERROR_MESSAGES = {
   INVALID_INPUT: 'Revisá los datos ingresados.',
   PAYLOAD_TOO_LARGE: 'La solicitud es demasiado grande.',
   METHOD_NOT_ALLOWED: 'Operación no permitida.',
+  INVALID_FILE_TYPE: 'La imagen tiene que ser JPG, PNG o WebP.',
+  FILE_TOO_LARGE: 'La imagen pesa demasiado (máximo 2 MB).',
 
   // Pedidos
   INVALID_ORDER_STATE: 'El pedido ya cambió de estado. Actualizá la pantalla.',
@@ -37,6 +39,7 @@ export const ERROR_MESSAGES = {
 
   // Cuentas
   ALREADY_REQUESTED: 'Ya tenés una solicitud registrada.',
+  USERNAME_TAKEN: 'Ese nombre de usuario ya está en uso.',
   ROLE_CONFLICT: 'La cuenta ya tiene otro rol asignado.',
 
   // Repartidores
@@ -44,6 +47,8 @@ export const ERROR_MESSAGES = {
   DRIVER_OFFLINE: 'Tenés que estar conectado para ver y tomar pedidos.',
   DRIVER_BUSY: 'Ya tenés un pedido en curso.',
   CASH_LIMIT_EXCEEDED: 'Superaste tu límite de efectivo. Rendí el efectivo para seguir.',
+  DELIVERY_CODE_REQUIRED: 'Validá el código de entrega del cliente antes de marcar el pedido como entregado.',
+  TOO_MANY_ATTEMPTS: 'Demasiados códigos incorrectos. Llamá al cliente o a soporte para continuar.',
 
   // Infraestructura
   RATE_LIMITED: 'Demasiados intentos. Probá de nuevo en unos minutos.',

@@ -1,5 +1,8 @@
 import { availableTransitions, type OrderStatus } from '@covery/shared';
 import { ActionForm } from '@/components/action-form';
+import { LiveRefresh } from '@/components/live-refresh';
+import { OrderAlerts } from '@/components/order-alerts';
+import { webPushPublicKey } from '@/lib/env';
 import { formatDateTime, formatMoney, ORDER_STATUS_LABEL, PAYMENT_LABEL } from '@/lib/format';
 import { getMyMerchant } from '@/lib/queries/merchant';
 import { requireRole } from '@/lib/session';
@@ -71,9 +74,11 @@ export default async function MerchantOrdersPage() {
           {merchant.is_open ? 'Abierto' : 'Cerrado'}
         </span>
       </div>
+      <LiveRefresh intervalSec={15} renderedAt={new Date().toISOString()} />
       {merchant.status !== 'approved' && (
         <p className="msg msg-error">Tu comercio todavía no está aprobado: no recibe pedidos.</p>
       )}
+      <OrderAlerts vapidPublicKey={webPushPublicKey()} />
 
       <h2>En curso ({active.length})</h2>
       {active.length === 0 && <p className="muted">No hay pedidos en curso.</p>}

@@ -1,4 +1,4 @@
-import type { z } from 'zod';
+import type { z } from 'npm:zod@4.6.7';
 import { AppError } from './errors.ts';
 
 const DEFAULT_MAX_BYTES = 16 * 1024;

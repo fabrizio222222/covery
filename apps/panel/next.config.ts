@@ -16,8 +16,26 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   transpilePackages: ['@covery/shared'],
+  experimental: {
+    serverActions: {
+      // Por defecto 1 MB. El formulario de logo + portada puede llevar dos
+      // imágenes de hasta 2 MB (MEDIA_MAX_BYTES) más el overhead multipart.
+      bodySizeLimit: '5mb',
+    },
+  },
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }];
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      {
+        // Service Worker de avisos: siempre la última versión y CSP estricta propia.
+        source: '/sw.js',
+        headers: [
+          { key: 'Content-Type', value: 'application/javascript; charset=utf-8' },
+          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+          { key: 'Content-Security-Policy', value: "default-src 'self'; script-src 'self'" },
+        ],
+      },
+    ];
   },
 };
 

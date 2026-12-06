@@ -32,6 +32,19 @@ export function createForegroundTracker(): LocationTracker {
       );
     },
 
+    async current() {
+      const perm = await Location.getForegroundPermissionsAsync();
+      if (perm.status !== 'granted') return null;
+      try {
+        // Rápido: la última conocida si es reciente; si no, una lectura nueva.
+        const last = await Location.getLastKnownPositionAsync({ maxAge: 60_000 });
+        const loc = last ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+        return { lat: loc.coords.latitude, lng: loc.coords.longitude, at: loc.timestamp };
+      } catch {
+        return null;
+      }
+    },
+
     stop() {
       subscription?.remove();
       subscription = null;

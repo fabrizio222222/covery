@@ -19,6 +19,12 @@ interface DriverContextValue {
   online: boolean;
   /** Último problema con la ubicación, para mostrar en Inicio. */
   locationProblem: string | null;
+  /** Última posición del GPS (para el mapa en vivo). null si todavía no hay. */
+  position: Fix | null;
+  /** Cuándo se envió por última vez la ubicación a COVERY (epoch ms). */
+  lastSentAt: number | null;
+  /** Pide una lectura puntual del GPS (p. ej. al abrir el mapa desconectado). */
+  refreshPosition(): Promise<void>;
   setOnline(value: boolean): Promise<string | null>;
   reload(): void;
 }
@@ -50,6 +56,8 @@ export function DriverProvider({
   const [online, setOnlineState] = useState(initial.is_online);
   const [locationProblem, setLocationProblem] = useState<string | null>(null);
   const lastSent = useRef<Fix | null>(null);
+  const [position, setPosition] = useState<Fix | null>(null);
+  const [lastSentAt, setLastSentAt] = useState<number | null>(null);
 
   const stopTracking = useCallback(() => {
     tracker.stop();
@@ -59,10 +67,15 @@ export function DriverProvider({
   const startTracking = useCallback(async () => {
     await tracker.start(
       (fix) => {
+        // El mapa muestra cada lectura; al backend va solo lo que pasa el filtro.
+        setPosition(fix);
         if (!shouldSendLocation(lastSent.current, fix)) return;
         lastSent.current = fix;
         void supabase.rpc('driver_update_location', { p_lat: fix.lat, p_lng: fix.lng }).then(({ error }) => {
-          if (!error) return setLocationProblem(null);
+          if (!error) {
+            setLastSentAt(Date.now());
+            return setLocationProblem(null);
+          }
           const code = toErrorCode(error);
           if (code === 'DRIVER_NOT_APPROVED' || code === 'FORBIDDEN') {
             stopTracking();
@@ -120,8 +133,15 @@ export function DriverProvider({
     [supabase, tracker, startTracking, stopTracking, reload],
   );
 
+  const refreshPosition = useCallback(async () => {
+    const fix = await tracker.current();
+    if (fix) setPosition(fix);
+  }, [tracker]);
+
   return (
-    <DriverContext.Provider value={{ driver: initial, online, locationProblem, setOnline, reload }}>
+    <DriverContext.Provider
+      value={{ driver: initial, online, locationProblem, position, lastSentAt, refreshPosition, setOnline, reload }}
+    >
       {children}
     </DriverContext.Provider>
   );

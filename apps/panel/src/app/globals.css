@@ -35,6 +35,8 @@ main { max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: 1rem; }
 .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
 .muted { color: var(--muted); font-size: 0.9rem; }
+.media-preview { display: block; max-width: 100%; max-height: 160px; object-fit: contain; border-radius: var(--radius); margin-bottom: 0.5rem; }
+.media-preview-sm { max-height: 96px; }
 .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
 .row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: flex-start; }
 
@@ -67,3 +69,72 @@ th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--borde
 th { color: var(--muted); font-weight: 600; }
 ul.items { margin: 0.5rem 0; padding-left: 1.1rem; }
 .qr { width: 200px; height: 200px; }
+
+/* -------------------------------------------------------------------------
+ * Panel de comercios (/merchant): verde bosque oscuro dominante + blanco,
+ * la misma identidad que la app de clientes. Solo se aplica dentro de
+ * .merchant-theme (comercios) y .admin-theme (administración).
+ * Contraste: blanco/#14532D 9,1:1 · #BBF7D0/#052E16 12,3:1 · #14532D/blanco 9,1:1
+ * ------------------------------------------------------------------------- */
+:is(.merchant-theme, .admin-theme) {
+  --bg: #f0fdf4;
+  --surface: #ffffff;
+  --text: #0f2a1a;
+  --muted: #4b5563;
+  --border: #d1fae5;
+  --primary: #14532d;
+  --primary-dark: #052e16;
+  --accent: #064e3b;
+  --on-dark-muted: #bbf7d0;
+  --ok: #166534;
+  --danger: #b42318;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+}
+:is(.merchant-theme, .admin-theme) .nav { background: var(--primary-dark); border-bottom: 0; color: #fff; }
+:is(.merchant-theme, .admin-theme) .brand { color: #fff; letter-spacing: 0.04em; font-weight: 900; font-style: italic; }
+:is(.merchant-theme, .admin-theme) .nav nav a { color: var(--on-dark-muted); padding: 0.35rem 0.75rem; border-radius: 999px; }
+:is(.merchant-theme, .admin-theme) .nav nav a:hover,
+:is(.merchant-theme, .admin-theme) .nav nav a:focus-visible { color: #fff; background: rgba(255, 255, 255, 0.12); outline: none; }
+:is(.merchant-theme, .admin-theme) .nav-user { color: var(--on-dark-muted); }
+:is(.merchant-theme, .admin-theme) .nav .btn-secondary { background: transparent; color: #fff; border-color: var(--on-dark-muted); }
+
+:is(.merchant-theme, .admin-theme) h1 { color: var(--primary-dark); }
+:is(.merchant-theme, .admin-theme) h2,
+:is(.merchant-theme, .admin-theme) h3 { color: var(--accent); }
+:is(.merchant-theme, .admin-theme) .card {
+  border-radius: 12px;
+  border-top: 3px solid var(--accent);
+  box-shadow: 0 1px 3px rgba(5, 46, 22, 0.06);
+}
+:is(.merchant-theme, .admin-theme) .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+:is(.merchant-theme, .admin-theme) .btn-secondary { color: var(--primary); border-color: var(--primary); }
+:is(.merchant-theme, .admin-theme) .btn-secondary:hover:not(:disabled) { background: var(--bg); }
+:is(.merchant-theme, .admin-theme) input,
+:is(.merchant-theme, .admin-theme) select,
+:is(.merchant-theme, .admin-theme) textarea { border-color: #a7f3d0; }
+:is(.merchant-theme, .admin-theme) th { color: var(--accent); }
+:is(.merchant-theme, .admin-theme) .badge { background: #dcfce7; color: var(--primary-dark); }
+:is(.merchant-theme, .admin-theme) .badge-pending,
+:is(.merchant-theme, .admin-theme) .badge-CREATED { background: #fef3c7; color: #92400e; }
+:is(.merchant-theme, .admin-theme) .badge-suspended,
+:is(.merchant-theme, .admin-theme) .badge-CANCELLED { background: #fde2e0; color: #8a1c12; }
+
+/* Alta de repartidor (admin) */
+.driver-signup { border-top-width: 4px; }
+.driver-signup h2 { margin: 0; }
+.driver-signup-form { margin-top: 0.75rem; }
+.driver-signup-grid { display: grid; gap: 0.9rem 1.25rem; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.driver-signup-form .btn-primary { align-self: flex-start; padding: 0.6rem 1.2rem; }
+.driver-signup .muted { font-weight: 400; }
+.driver-signup input:invalid:not(:placeholder-shown) { border-color: var(--danger); }
+
+/* Actualización automática (LiveRefresh) y avisos de pedidos (OrderAlerts). */
+.live-refresh { display: flex; align-items: center; gap: 0.35rem; margin: 0 0 0.75rem; font-size: 0.85rem; }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); display: inline-block; }
+.live-dot-busy { background: var(--muted); }
+.link-button { font: inherit; background: none; border: 0; padding: 0; color: var(--primary); text-decoration: underline; cursor: pointer; }
+.link-button:disabled { opacity: 0.6; cursor: wait; }
+.badge-offline { background: #eef1f4; color: var(--muted); }
+.alerts { border-left: 4px solid var(--primary); }

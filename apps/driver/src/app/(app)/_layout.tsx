@@ -3,6 +3,8 @@ import { Body, Button, Loading, Notice, Screen, Title, useProfile, useRemoteData
 import { Stack } from 'expo-router';
 import { SolicitudScreen } from '@/components/solicitud';
 import { DriverProvider, type DriverRow } from '@/lib/driver';
+import { PushProvider, unregisterPush } from '@/lib/push';
+import { headerOptions, theme } from '@/theme';
 
 /**
  * Puerta de rol del repartidor. Decide qué ver según la BASE:
@@ -50,10 +52,21 @@ export default function AppLayout() {
   if (role === 'driver' && row?.status === 'approved') {
     return (
       <DriverProvider initial={row} reload={driver.reload}>
-        <Stack screenOptions={{ headerBackTitle: 'Volver' }}>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="pedido-activo" options={{ title: 'Pedido en curso' }} />
+        <PushProvider>
+        <Stack screenOptions={{ ...headerOptions, headerBackTitle: 'Volver', contentStyle: { backgroundColor: theme.bg } }}>
+          {/* Inicio: mapa a pantalla completa con su propia barra flotante y menú lateral. */}
+          <Stack.Screen name="index" options={{ headerShown: false }} />
+          <Stack.Screen name="pedido-activo" options={{ title: 'Entrega en curso' }} />
+          <Stack.Screen name="disponibles" options={{ title: 'Pedidos disponibles' }} />
+          <Stack.Screen name="historial" options={{ title: 'Historial' }} />
+          <Stack.Screen name="billetera" options={{ title: 'Billetera' }} />
+          <Stack.Screen name="perfil" options={{ title: 'Mi perfil' }} />
+          <Stack.Screen name="vehiculo" options={{ title: 'Mi vehículo' }} />
+          <Stack.Screen name="credencial" options={{ title: 'Mi credencial' }} />
+          <Stack.Screen name="ayuda" options={{ title: 'Centro de ayuda' }} />
+          <Stack.Screen name="configuracion" options={{ title: 'Configuración' }} />
         </Stack>
+        </PushProvider>
       </DriverProvider>
     );
   }
@@ -87,7 +100,7 @@ function Blocked({ title, text, retry }: { title: string; text: string; retry?: 
       <Body>{text}</Body>
       {retry ? <Button label="Actualizar" onPress={retry} /> : null}
       <Notice>Podés cerrar sesión e ingresar con otra cuenta.</Notice>
-      <Button label="Cerrar sesión" variant="secondary" onPress={() => void supabase.auth.signOut({ scope: 'local' })} />
+      <Button label="Cerrar sesión" variant="secondary" onPress={() => void unregisterPush(supabase).then(() => supabase.auth.signOut({ scope: 'local' }))} />
     </Screen>
   );
 }

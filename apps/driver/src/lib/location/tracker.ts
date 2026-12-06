@@ -27,6 +27,8 @@ export interface LocationTracker {
   /** ¿Ya hay permiso? (sin preguntar) */
   hasPermission(): Promise<boolean>;
   start(onFix: (fix: Fix) => void, onError: () => void): Promise<void>;
+  /** Una lectura puntual (para el mapa sin estar conectado). null si no hay permiso o señal. */
+  current(): Promise<Fix | null>;
   stop(): void;
 }
 

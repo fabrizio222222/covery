@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import { Nav } from '@/components/nav';
 import { ActionForm } from '@/components/action-form';
 import { APPROVAL_LABEL } from '@/lib/format';
@@ -9,10 +10,24 @@ import { requestMerchant } from './actions';
 const CATEGORY_LABEL = { GASTRONOMY: 'Gastronomía', MARKET: 'Almacén / mercado', PHARMACY: 'Farmacia' } as const;
 
 export default async function MerchantRequestPage() {
-  const session = await requireRole(['client']);
+  const session = await requireRole(['client', 'merchant']);
+  // Un comercio ya aprobado no tiene nada que hacer acá: va a su panel.
+  if (session.role === 'merchant') redirect('/merchant');
   const existing = await getMyMerchant(session.userId);
 
   const supabase = await createClient();
+
+  // El acceso al panel lo da profiles.role, no merchants.status. Si el comercio
+  // ya está aprobado pero el rol quedó en 'client' (p. ej. se aprobó editando
+  // la tabla), la base alinea el rol y el usuario entra directo al panel.
+  let roleSyncFailed = false;
+  if (existing?.status === 'approved') {
+    const { data: isMerchant, error } = await supabase.rpc('sync_my_merchant_role');
+    if (isMerchant === true) redirect('/merchant');
+    if (error) console.error('[solicitud] sync_my_merchant_role', error);
+    roleSyncFailed = true;
+  }
+
   const { data: zones } = await supabase.from('zones').select('id, name').order('name');
 
   return (
@@ -25,7 +40,14 @@ export default async function MerchantRequestPage() {
             <p>
               {existing.name}: <span className={`badge badge-${existing.status}`}>{APPROVAL_LABEL[existing.status]}</span>
             </p>
-            <p className="muted">Cuando un administrador apruebe el comercio vas a poder gestionarlo desde este panel.</p>
+            {roleSyncFailed ? (
+              <p className="msg msg-error">
+                Tu comercio está aprobado, pero no pudimos habilitar tu acceso al panel. Probá de nuevo en unos minutos o
+                contactá a COVERY.
+              </p>
+            ) : (
+              <p className="muted">Cuando un administrador apruebe el comercio vas a poder gestionarlo desde este panel.</p>
+            )}
           </div>
         ) : (
           <div className="card">

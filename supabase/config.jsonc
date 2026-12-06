@@ -475,11 +475,27 @@
   },
 
   // COVERY: configuración por función. Toda función exige JWT salvo las listadas.
+  // Todas usan el import map compartido (functions/deno.json): ahí se
+  // resuelven "zod" y "@supabase/supabase-js", también los de _shared/.
+  // Sin esta línea el deploy no lo encuentra y falla el bundle.
   "functions": {
+    "admin-create-driver": {
+      "import_map": "./functions/deno.json"
+    },
+    "mp-create-preference": {
+      "import_map": "./functions/deno.json"
+    },
     // Mercado Pago no envía JWT: la función se autentica verificando la firma
     // HMAC (x-signature) y consulta el pago en la API de MP.
     "mp-webhook": {
-      "verify_jwt": false
+      "verify_jwt": false,
+      "import_map": "./functions/deno.json"
+    },
+    // La llama la base (pg_net) al encolar avisos; se autentica con el secreto
+    // compartido x-push-secret (PUSH_DISPATCH_SECRET / Vault), no con JWT.
+    "push-dispatch": {
+      "verify_jwt": false,
+      "import_map": "./functions/deno.json"
     }
   },
 

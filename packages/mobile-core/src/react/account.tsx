@@ -1,4 +1,4 @@
-import { updateProfileInput } from '@covery/shared';
+import { driverUsernameFromEmail, updateProfileInput } from '@covery/shared';
 import { useEffect, useState } from 'react';
 import { parseAuthCallback } from '../auth.ts';
 import { friendlyMessage } from '../errors.ts';
@@ -97,7 +97,10 @@ export function ProfileSection({ onSignOut }: { onSignOut: () => Promise<void> }
   return (
     <Screen>
       <Title>Mi cuenta</Title>
-      <Muted>{session?.user.email}</Muted>
+      {/* Repartidores con usuario: mostrar el usuario, no el email interno. */}
+      <Muted>
+        {driverUsernameFromEmail(session?.user.email) ? `Usuario: ${driverUsernameFromEmail(session?.user.email)}` : session?.user.email}
+      </Muted>
       <Card>
         <Subtitle>Datos personales</Subtitle>
         {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}

@@ -1,3 +1,4 @@
+import { driverUsername } from '@covery/shared';
 import { z } from 'zod';
 
 /** Mismas reglas que config.jsonc (mínimo 10, minúsculas, mayúsculas y dígitos). */
@@ -11,6 +12,12 @@ export const password = z
 
 export const signInInput = z.object({
   email: z.email('Email inválido').trim().toLowerCase(),
+  password: z.string().min(1, 'Ingresá tu contraseña').max(72),
+});
+
+/** Login de repartidor con nombre de usuario (ver @covery/shared driver-login). */
+export const usernameSignInInput = z.object({
+  username: driverUsername,
   password: z.string().min(1, 'Ingresá tu contraseña').max(72),
 });
 

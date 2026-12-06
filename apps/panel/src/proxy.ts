@@ -70,9 +70,13 @@ function buildCsp(nonce: string, supabaseUrl: string): string {
     `default-src 'self'`,
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? ` 'unsafe-eval'` : ''}`,
     `style-src 'self' 'nonce-${nonce}'`,
-    `img-src 'self' blob: data:`,
+    // Imágenes públicas del bucket `media` de Supabase Storage.
+    `img-src 'self' blob: data: ${supabase}`,
     `font-src 'self'`,
     `connect-src 'self' ${supabase}`,
+    // Service Worker de avisos (public/sw.js) y manifest del panel.
+    `worker-src 'self'`,
+    `manifest-src 'self'`,
     `object-src 'none'`,
     `base-uri 'self'`,
     `form-action 'self'`,
@@ -84,7 +88,8 @@ function buildCsp(nonce: string, supabaseUrl: string): string {
 export const config = {
   matcher: [
     {
-      source: '/((?!_next/static|_next/image|favicon.ico).*)',
+      // sw.js queda afuera: es un archivo estático con sus propias cabeceras (next.config.ts).
+      source: '/((?!_next/static|_next/image|favicon.ico|sw.js).*)',
       missing: [
         { type: 'header', key: 'next-router-prefetch' },
         { type: 'header', key: 'purpose', value: 'prefetch' },

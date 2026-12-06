@@ -1,5 +1,6 @@
+import { driverLoginEmail } from '@covery/shared';
 import { useState } from 'react';
-import { signInInput, signUpInput } from '../auth.ts';
+import { signInInput, signUpInput, usernameSignInInput } from '../auth.ts';
 import { useSession } from './session.tsx';
 import { Button, Field, Notice } from './ui.tsx';
 
@@ -76,6 +77,77 @@ export function LoginForm() {
       <Button label="Ingresar" onPress={submit} loading={loading} />
     </>
   );
+}
+
+/**
+ * Login con NOMBRE DE USUARIO (repartidores creados por un admin). Arma el
+ * email interno y usa el mismo signInWithPassword que LoginForm: mismas
+ * contraseñas, límites de intentos y sesión de Supabase Auth.
+ */
+export function UsernameLoginForm() {
+  const { supabase } = useSession();
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [message, setMessage] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  async function submit() {
+    setMessage(null);
+    const parsed = usernameSignInInput.safeParse({ username, password });
+    if (!parsed.success) return setErrors(issuesToErrors(parsed.error.issues));
+    setErrors({});
+    setLoading(true);
+    const { error } = await supabase.auth.signInWithPassword({
+      email: driverLoginEmail(parsed.data.username),
+      password: parsed.data.password,
+    });
+    setLoading(false);
+    if (error) setMessage(usernameLoginMessage(error));
+  }
+
+  return (
+    <>
+      {message ? <Notice tone="error">{message}</Notice> : null}
+      <Field
+        label="Usuario"
+        value={username}
+        onChangeText={setUsername}
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoComplete="username"
+        textContentType="username"
+        error={errors.username}
+      />
+      <Field
+        label="Contraseña"
+        value={password}
+        onChangeText={setPassword}
+        secureTextEntry
+        autoComplete="current-password"
+        textContentType="password"
+        error={errors.password}
+      />
+      <Button label="Ingresar" onPress={submit} loading={loading} />
+    </>
+  );
+}
+
+/**
+ * Mensaje del login con usuario. Los casos conocidos se traducen; cualquier
+ * otro muestra el código y el HTTP exactos de Supabase Auth (nunca el texto
+ * crudo) para poder diagnosticarlo.
+ */
+function usernameLoginMessage(error: { code?: string | undefined; status?: number | undefined; message?: string }): string {
+  if (error.code === 'invalid_credentials') return 'Usuario o contraseña incorrectos.';
+  // Clave pública (EXPO_PUBLIC_SUPABASE_ANON_KEY) inválida o de otro proyecto.
+  if (error.status === 401 && !error.code) {
+    return 'La app no pudo conectarse con COVERY: la clave de Supabase configurada no es válida (HTTP 401). Avisá al administrador.';
+  }
+  const known = authMessage(error);
+  if (known !== 'No pudimos completar la operación.') return known;
+  console.warn('[login-usuario]', { code: error.code, status: error.status });
+  return `No pudimos iniciar sesión (código ${error.code ?? 'sin código'} · HTTP ${error.status ?? '-'}).`;
 }
 
 export function SignUpForm({ redirectTo }: { redirectTo: string }) {

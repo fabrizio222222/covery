@@ -1,20 +1,17 @@
+import { MEDIA_MIME_TYPES } from '@covery/shared';
 import { ActionForm } from '@/components/action-form';
-import { getMyMerchant } from '@/lib/queries/merchant';
+import { type MyProduct, getMyMerchant, getMyProducts } from '@/lib/queries/merchant';
 import { requireRole } from '@/lib/session';
-import { createClient } from '@/lib/supabase/server';
 import { createProduct, updateProduct } from '../actions';
 
-interface Product {
-  id: string;
-  name: string;
-  description: string | null;
-  price: number;
-  is_available: boolean;
-}
+const ACCEPT = MEDIA_MIME_TYPES.join(',');
 
-function ProductFields({ product }: { product?: Product }) {
+function ProductFields({ product }: { product?: MyProduct }) {
   return (
     <>
+      {product?.image_url && (
+        <img src={product.image_url} alt={product.name} className="media-preview media-preview-sm" />
+      )}
       <label>
         Nombre
         <input name="name" defaultValue={product?.name} required maxLength={120} />
@@ -27,6 +24,16 @@ function ProductFields({ product }: { product?: Product }) {
         Precio ($)
         <input name="price" type="number" min="0" max="10000000" step="0.01" defaultValue={product?.price} required />
       </label>
+      <label>
+        {product?.image_url ? 'Reemplazar foto' : 'Foto'} (JPG, PNG o WebP, máx. 2 MB)
+        <input name="image" type="file" accept={ACCEPT} />
+      </label>
+      {product?.image_url && (
+        <label className="check">
+          <input name="removeImage" type="checkbox" />
+          Quitar foto
+        </label>
+      )}
       <label className="check">
         <input name="isAvailable" type="checkbox" defaultChecked={product?.is_available ?? true} />
         Disponible
@@ -39,15 +46,7 @@ export default async function ProductsPage() {
   const session = await requireRole(['merchant']);
   const merchant = await getMyMerchant(session.userId);
   if (!merchant) return <p>No encontramos tu comercio.</p>;
-
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from('products')
-    .select('id, name, description, price, is_available')
-    .eq('merchant_id', merchant.id)
-    .order('name');
-  if (error) throw error;
-  const products = (data ?? []) as Product[];
+  const products = await getMyProducts(merchant.id);
 
   return (
     <>

@@ -1,7 +1,9 @@
 import { Body, Button, Loading, Notice, Screen, Title, useProfile } from '@covery/mobile-core/react';
 import { Stack } from 'expo-router';
 import { CartProvider } from '@/lib/cart';
+import { CheckoutProvider } from '@/lib/checkout-state';
 import { supabase } from '@/lib/supabase';
+import { headerOptions, theme } from '@/theme';
 
 /**
  * Puerta de rol. La seguridad real está en la base (RLS + RPC); esto solo
@@ -30,12 +32,17 @@ export default function AppLayout() {
 
   return (
     <CartProvider>
-      <Stack screenOptions={{ headerBackTitle: 'Volver' }}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="comercio/[id]" options={{ title: 'Comercio' }} />
-        <Stack.Screen name="checkout" options={{ title: 'Confirmar pedido' }} />
-        <Stack.Screen name="pedido/[id]" options={{ title: 'Pedido' }} />
-      </Stack>
+      <CheckoutProvider>
+        <Stack screenOptions={{ ...headerOptions, headerBackTitle: 'Volver', contentStyle: { backgroundColor: theme.bg } }}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="comercio/[id]" options={{ title: 'Comercio' }} />
+          <Stack.Screen name="producto/[id]" options={{ title: 'Producto' }} />
+          <Stack.Screen name="direccion" options={{ title: 'Dirección de entrega' }} />
+          <Stack.Screen name="pago" options={{ title: 'Método de pago' }} />
+          <Stack.Screen name="checkout" options={{ title: 'Confirmar pedido' }} />
+          <Stack.Screen name="pedido/[id]" options={{ title: 'Seguimiento del pedido' }} />
+        </Stack>
+      </CheckoutProvider>
     </CartProvider>
   );
 }

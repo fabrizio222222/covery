@@ -6,7 +6,8 @@ import { requireRole } from '@/lib/session';
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const session = await requireRole(['admin']);
   return (
-    <>
+    // Misma paleta verde bosque que el panel de comercios (ver globals.css).
+    <div className="admin-theme">
       <Nav
         title="Administración"
         userName={session.fullName}
@@ -19,6 +20,6 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         ]}
       />
       <main>{children}</main>
-    </>
+    </div>
   );
 }

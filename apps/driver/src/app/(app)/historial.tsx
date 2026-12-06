@@ -1,6 +1,7 @@
 import { formatDateTime, formatMoney, friendlyMessage, ORDER_STATUS_LABEL } from '@covery/mobile-core';
-import { Badge, Card, Loading, Muted, Notice, Screen, Subtitle, useRemoteData, useSession } from '@covery/mobile-core/react';
+import { Badge, Button, Card, Loading, Muted, Notice, Screen, Subtitle, useRemoteData, useSession } from '@covery/mobile-core/react';
 import type { OrderStatus } from '@covery/shared';
+import { router } from 'expo-router';
 
 interface HistoryRow {
   id: string;
@@ -38,6 +39,7 @@ export default function Historial() {
 
   return (
     <Screen refreshing={false} onRefresh={result.reload}>
+      <Button label="Ver billetera: acumulado del mes y por día" variant="secondary" onPress={() => router.push('/billetera')} />
       {result.data.length === 0 ? <Muted>Todavía no hiciste entregas.</Muted> : null}
       {result.data.map((r) => (
         <Card key={r.id}>

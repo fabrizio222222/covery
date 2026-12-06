@@ -5,7 +5,8 @@ import { requireRole } from '@/lib/session';
 export default async function MerchantLayout({ children }: { children: ReactNode }) {
   const session = await requireRole(['merchant']);
   return (
-    <>
+    // Paleta verde bosque del panel de comercios (ver globals.css).
+    <div className="merchant-theme">
       <Nav
         title="Comercio"
         userName={session.fullName}
@@ -16,6 +17,6 @@ export default async function MerchantLayout({ children }: { children: ReactNode
         ]}
       />
       <main>{children}</main>
-    </>
+    </div>
   );
 }

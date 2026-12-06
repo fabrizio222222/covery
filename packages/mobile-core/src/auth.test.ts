@@ -23,3 +23,10 @@ test('signUpInput exige la misma política de contraseña que Supabase', () => {
   assert.equal(signUpInput.safeParse({ ...base, password: 'SinNumeroAca' }).success, false);
   assert.ok(signUpInput.safeParse({ ...base, password: 'Valida12345' }).success);
 });
+
+test('usernameSignInInput normaliza el usuario y rechaza formatos inválidos', async () => {
+  const { usernameSignInInput } = await import('./auth.ts');
+  assert.deepEqual(usernameSignInInput.parse({ username: ' JuanP ', password: 'x' }), { username: 'juanp', password: 'x' });
+  assert.equal(usernameSignInInput.safeParse({ username: 'juan perez', password: 'x' }).success, false);
+  assert.equal(usernameSignInInput.safeParse({ username: 'juanp', password: '' }).success, false);
+});

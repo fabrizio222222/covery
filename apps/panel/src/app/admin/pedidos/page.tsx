@@ -1,5 +1,6 @@
 import { ActionForm } from '@/components/action-form';
 import { formatDateTime, formatMoney, ORDER_STATUS_LABEL, PAYMENT_LABEL } from '@/lib/format';
+import { LiveRefresh } from '@/components/live-refresh';
 import { createClient } from '@/lib/supabase/server';
 import { cancelOrder } from '../actions';
 
@@ -64,6 +65,7 @@ export default async function AdminOrdersPage() {
   return (
     <>
       <h1>Pedidos</h1>
+      <LiveRefresh intervalSec={10} renderedAt={new Date().toISOString()} />
       {reviews.length > 0 && (
         <section className="card">
           <h2>Pagos de Mercado Pago a revisar ({reviews.length})</h2>

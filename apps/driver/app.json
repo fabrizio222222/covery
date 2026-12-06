@@ -22,6 +22,10 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-notifications",
+        { "color": "#14532D", "defaultChannel": "pedidos" }
+      ],
       ["expo-secure-store", { "faceIDPermission": false }],
       [
         "expo-location",

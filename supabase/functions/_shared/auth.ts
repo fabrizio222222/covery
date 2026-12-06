@@ -1,4 +1,4 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0';
 import type { Env } from './env.ts';
 import { AppError } from './errors.ts';
 

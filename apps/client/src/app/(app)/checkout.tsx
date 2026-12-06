@@ -1,24 +1,16 @@
 import { cartItems, cartSubtotal, formatMoney, friendlyMessage } from '@covery/mobile-core';
-import {
-  Body,
-  Button,
-  Card,
-  Choice,
-  Field,
-  Muted,
-  Notice,
-  Screen,
-  Subtitle,
-  useSession,
-} from '@covery/mobile-core/react';
-import { createOrderInput, toCreateOrderRpcArgs, type PaymentMethod } from '@covery/shared';
+import { Button, Notice, Screen } from '@covery/mobile-core/react';
+import { createOrderInput, toCreateOrderRpcArgs } from '@covery/shared';
 import { randomUUID } from 'expo-crypto';
-import * as Location from 'expo-location';
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
-import { Linking } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { OsmMap } from '@/components/osm-map';
 import { useCart } from '@/lib/cart';
+import { PAYMENT_CHOICES, addressTitle, composeReference, useCheckout } from '@/lib/checkout-state';
 import { openMercadoPagoCheckout } from '@/lib/payments';
+import { supabase } from '@/lib/supabase';
+import { theme } from '@/theme';
 
 interface Quote {
   subtotal: number;
@@ -28,84 +20,43 @@ interface Quote {
   distance_km: number;
 }
 
-const PAYMENT_OPTIONS = [
-  { value: 'CASH', label: 'Efectivo' },
-  { value: 'TRANSFER_MP', label: 'Mercado Pago' },
-] as const;
-
 export default function Checkout() {
-  const { supabase } = useSession();
   const { cart, dispatch } = useCart();
-  const [position, setPosition] = useState<{ lat: number; lng: number; accuracy: number | null } | null>(null);
-  const [reference, setReference] = useState('');
-  const [method, setMethod] = useState<PaymentMethod | null>(null);
+  const { address, payment } = useCheckout();
   const [quote, setQuote] = useState<Quote | null>(null);
-  const [message, setMessage] = useState<{ tone: 'error' | 'warn'; text: string; settings?: boolean } | null>(null);
-  const [busy, setBusy] = useState<'locating' | 'quoting' | 'ordering' | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState<'quoting' | 'ordering' | null>(null);
   // Un ID por intento de compra: si se reintenta (red caída), la base devuelve
   // el mismo pedido en vez de crear uno duplicado.
   const requestId = useRef(randomUUID());
 
-  if (!cart.merchantId || cart.lines.length === 0) {
-    return (
-      <Screen>
-        <Notice>Tu carrito está vacío.</Notice>
-        <Button label="Ver comercios" onPress={() => router.replace('/')} />
-      </Screen>
-    );
-  }
+  const method = payment ? PAYMENT_CHOICES[payment].method : null;
+  const reference = address ? composeReference(address) : '';
 
   function parsedInput() {
     return createOrderInput.safeParse({
       merchantId: cart.merchantId,
       items: cartItems(cart),
-      delivery: position ? { lat: position.lat, lng: position.lng } : undefined,
+      delivery: address ? { lat: address.lat, lng: address.lng } : undefined,
       visualReference: reference,
       paymentMethod: method ?? 'CASH',
       clientRequestId: requestId.current,
     });
   }
 
-  async function locate() {
-    setMessage(null);
-    setBusy('locating');
-    try {
-      const permission = await Location.requestForegroundPermissionsAsync();
-      if (permission.status !== 'granted') {
-        setMessage({
-          tone: 'error',
-          text: 'Necesitamos tu ubicación para calcular el envío y que el repartidor te encuentre.',
-          settings: !permission.canAskAgain,
-        });
-        return;
-      }
-      if (!(await Location.hasServicesEnabledAsync())) {
-        setMessage({ tone: 'error', text: 'Activá la ubicación del teléfono y probá de nuevo.' });
-        return;
-      }
-      const fix = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-      setPosition({ lat: fix.coords.latitude, lng: fix.coords.longitude, accuracy: fix.coords.accuracy });
-      setQuote(null);
-    } catch {
-      setMessage({ tone: 'error', text: 'No pudimos obtener tu ubicación. Probá de nuevo al aire libre.' });
-    } finally {
-      setBusy(null);
-    }
-  }
+  // El desglose se recalcula solo cuando cambian la dirección o el carrito.
+  const quoteKey = address && cart.merchantId ? `${address.lat},${address.lng}|${JSON.stringify(cartItems(cart))}` : null;
+  useEffect(() => {
+    setQuote(null);
+    if (!quoteKey) return;
+    void getQuote();
+  }, [quoteKey]);
 
   async function getQuote() {
     setMessage(null);
     const parsed = parsedInput();
     if (!parsed.success) {
-      const missing = parsed.error.issues.map((i) => String(i.path[0]));
-      setMessage({
-        tone: 'error',
-        text: missing.includes('delivery')
-          ? 'Primero tomá tu ubicación.'
-          : missing.includes('visualReference')
-            ? 'Escribí una referencia para encontrarte (3 a 300 caracteres).'
-            : 'Revisá los datos del pedido.',
-      });
+      setMessage('Revisá la dirección de entrega.');
       return;
     }
     const args = toCreateOrderRpcArgs(parsed.data);
@@ -117,7 +68,7 @@ export default function Checkout() {
       p_delivery_lng: args.p_delivery_lng,
     });
     setBusy(null);
-    if (error) return setMessage({ tone: 'error', text: friendlyMessage(error) });
+    if (error) return setMessage(friendlyMessage(error));
     const row = (data as Quote[] | null)?.[0];
     setQuote(row ? { ...row, subtotal: Number(row.subtotal), delivery_fee: Number(row.delivery_fee), total: Number(row.total) } : null);
   }
@@ -130,7 +81,7 @@ export default function Checkout() {
     const { data: orderId, error } = await supabase.rpc('create_order', toCreateOrderRpcArgs(parsed.data));
     if (error || typeof orderId !== 'string') {
       setBusy(null);
-      return setMessage({ tone: 'error', text: friendlyMessage(error) });
+      return setMessage(friendlyMessage(error));
     }
     dispatch({ type: 'clear' });
     if (method === 'TRANSFER_MP') {
@@ -141,82 +92,152 @@ export default function Checkout() {
     router.replace({ pathname: '/pedido/[id]', params: { id: orderId } });
   }
 
+  if (!cart.merchantId || cart.lines.length === 0) {
+    return (
+      <Screen>
+        <Notice>Tu carrito está vacío.</Notice>
+        <Button label="Ver comercios" onPress={() => router.replace('/')} />
+      </Screen>
+    );
+  }
+
   return (
     <Screen>
-      <Card>
-        <Subtitle>{cart.merchantName}</Subtitle>
-        {cart.lines.map((l) => (
-          <Body key={l.productId}>
-            {l.quantity} × {l.name}
-          </Body>
-        ))}
-        <Muted>Subtotal estimado: {formatMoney(cartSubtotal(cart))}</Muted>
-      </Card>
-
-      <Card>
-        <Subtitle>¿Dónde entregamos?</Subtitle>
-        {position ? (
-          <Muted>
-            Ubicación tomada{position.accuracy ? ` (precisión ±${Math.round(position.accuracy)} m)` : ''}.
-          </Muted>
+      {/* Mapa arriba con el punto de entrega */}
+      <Section title="Entrega" action={address ? 'Cambiar' : undefined} onAction={() => router.push('/direccion')}>
+        {address ? (
+          <>
+            <Pressable accessibilityRole="button" accessibilityLabel="Ajustar el punto en el mapa" onPress={() => router.push('/direccion')}>
+              <OsmMap center={{ lat: address.lat, lng: address.lng }} interactive={false} height={150} initialZoom={16} />
+            </Pressable>
+            <Text style={styles.strong}>{addressTitle(address)}</Text>
+            <Text style={styles.muted}>{reference}</Text>
+          </>
         ) : (
-          <Muted>Usamos el GPS del teléfono. Hacelo desde el lugar de entrega.</Muted>
+          <>
+            <Text style={styles.muted}>Marcá en el mapa dónde entregamos y completá los datos de la dirección.</Text>
+            <Button label="📍 Agregar dirección" onPress={() => router.push('/direccion')} />
+          </>
         )}
-        {position?.accuracy && position.accuracy > 100 ? (
-          <Notice tone="warn">La ubicación es aproximada. Sumá una referencia bien clara.</Notice>
-        ) : null}
-        <Button
-          label={position ? 'Volver a tomar mi ubicación' : 'Usar mi ubicación actual'}
-          variant={position ? 'secondary' : 'primary'}
-          onPress={locate}
-          loading={busy === 'locating'}
-        />
-        <Field
-          label="Referencia"
-          placeholder="Ej.: casa azul con portón verde, al lado del almacén"
-          value={reference}
-          onChangeText={(t) => {
-            setReference(t);
-            setQuote(null);
-          }}
-          maxLength={300}
-          multiline
-        />
-      </Card>
+      </Section>
 
-      <Card>
-        <Subtitle>Pago</Subtitle>
-        <Choice options={PAYMENT_OPTIONS} value={method} onChange={setMethod} />
-        {method === 'TRANSFER_MP' ? (
-          <Muted>Vas a pagar en Mercado Pago. El comercio empieza a preparar cuando se confirma el pago.</Muted>
-        ) : null}
-      </Card>
+      <Section title={`Tu pedido · ${cart.merchantName ?? ''}`}>
+        {cart.lines.map((l) => (
+          <View key={l.productId} style={styles.line}>
+            <Text style={styles.lineQty}>{l.quantity}×</Text>
+            <Text style={styles.lineName}>{l.name}</Text>
+            <Text style={styles.lineAmount}>{formatMoney(l.price * l.quantity)}</Text>
+          </View>
+        ))}
+      </Section>
 
-      {message ? (
-        <Notice tone={message.tone}>
-          {message.text}
-          {message.settings ? ' Podés habilitarla en Ajustes.' : ''}
-        </Notice>
-      ) : null}
-      {message?.settings ? <Button label="Abrir Ajustes" variant="secondary" onPress={() => void Linking.openSettings()} /> : null}
+      <Section title="Método de pago" action={payment ? 'Cambiar' : undefined} onAction={() => router.push('/pago')}>
+        {payment ? (
+          <>
+            <Text style={styles.strong}>{PAYMENT_CHOICES[payment].label}</Text>
+            <Text style={styles.muted}>{PAYMENT_CHOICES[payment].detail}</Text>
+            {method === 'TRANSFER_MP' ? (
+              <Text style={styles.muted}>El comercio empieza a preparar cuando Mercado Pago confirma el pago.</Text>
+            ) : null}
+          </>
+        ) : (
+          <Button label="Elegir método de pago" variant="secondary" onPress={() => router.push('/pago')} />
+        )}
+      </Section>
 
-      {quote ? (
-        <Card>
-          <Body>Productos: {formatMoney(quote.subtotal)}</Body>
-          <Body>
-            Envío{quote.is_interurban ? ' entre localidades' : ''} ({quote.distance_km} km): {formatMoney(quote.delivery_fee)}
-          </Body>
-          <Subtitle>Total: {formatMoney(quote.total)}</Subtitle>
-          <Button
-            label={method ? 'Confirmar pedido' : 'Elegí cómo pagar'}
-            onPress={confirm}
-            disabled={!method}
-            loading={busy === 'ordering'}
-          />
-        </Card>
-      ) : (
-        <Button label="Calcular total" onPress={getQuote} loading={busy === 'quoting'} />
-      )}
+      {message ? <Notice tone="error">{message}</Notice> : null}
+
+      {/* Desglose de costos */}
+      <Section title="Resumen">
+        {busy === 'quoting' ? (
+          <ActivityIndicator color={theme.primary} />
+        ) : quote ? (
+          <>
+            <Row label="Productos" value={formatMoney(quote.subtotal)} />
+            <Row
+              label={`Envío${quote.is_interurban ? ' entre localidades' : ''} (${quote.distance_km} km)`}
+              value={formatMoney(quote.delivery_fee)}
+            />
+            <View style={styles.divider} />
+            <Row label="Total" value={formatMoney(quote.total)} total />
+          </>
+        ) : (
+          <>
+            <Row label="Productos (estimado)" value={formatMoney(cartSubtotal(cart))} />
+            <Text style={styles.muted}>
+              {address ? 'No pudimos calcular el envío.' : 'El envío se calcula cuando elijas la dirección.'}
+            </Text>
+            {address ? <Button label="Calcular de nuevo" variant="secondary" onPress={getQuote} /> : null}
+          </>
+        )}
+      </Section>
+
+      <Button
+        label={!address ? 'Falta la dirección' : !method ? 'Elegí cómo pagar' : quote ? `Confirmar pedido · ${formatMoney(quote.total)}` : 'Calculando total…'}
+        onPress={confirm}
+        disabled={!quote || !method}
+        loading={busy === 'ordering'}
+      />
     </Screen>
   );
 }
+
+function Section({
+  title,
+  action,
+  onAction,
+  children,
+}: {
+  title: string;
+  action?: string | undefined;
+  onAction?: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <View style={styles.section}>
+      <View style={styles.sectionHead}>
+        <Text style={styles.sectionTitle}>{title}</Text>
+        {action && onAction ? (
+          <Pressable accessibilityRole="button" onPress={onAction} hitSlop={8}>
+            <Text style={styles.sectionAction}>{action}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+function Row({ label, value, total }: { label: string; value: string; total?: boolean }) {
+  return (
+    <View style={styles.row}>
+      <Text style={[styles.rowLabel, total && styles.rowTotal]}>{label}</Text>
+      <Text style={[styles.rowValue, total && styles.rowTotal]}>{value}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  section: {
+    backgroundColor: theme.card,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: theme.border,
+    padding: 14,
+    gap: 8,
+  },
+  sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  sectionTitle: { fontSize: 13, fontWeight: '800', color: theme.accent, textTransform: 'uppercase', letterSpacing: 0.5, flexShrink: 1 },
+  sectionAction: { fontSize: 14, fontWeight: '700', color: theme.primary },
+  strong: { fontSize: 16, fontWeight: '700', color: theme.text },
+  muted: { fontSize: 13, color: theme.muted },
+  line: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
+  lineQty: { fontSize: 15, fontWeight: '800', color: theme.primary, minWidth: 30 },
+  lineName: { flex: 1, fontSize: 15, color: theme.text },
+  lineAmount: { fontSize: 15, color: theme.text },
+  row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  rowLabel: { fontSize: 15, color: theme.text, flexShrink: 1 },
+  rowValue: { fontSize: 15, color: theme.text },
+  rowTotal: { fontSize: 18, fontWeight: '800', color: theme.primaryDark },
+  divider: { height: 1, backgroundColor: theme.border },
+});

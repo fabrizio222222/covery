@@ -36,6 +36,13 @@ export const productInput = z.object({
   isAvailable: z.boolean().default(true),
 });
 
+/** Banner promocional de un comercio (la imagen se sube aparte, al bucket `media`). */
+export const bannerInput = z.object({
+  title: z.string().trim().min(1).max(120).nullable().optional(),
+  sortOrder: z.number().int().min(0).max(1000).default(0),
+  isActive: z.boolean().default(true),
+});
+
 export const driverLocationInput = geoPoint;
 
 // --- Admin ---
